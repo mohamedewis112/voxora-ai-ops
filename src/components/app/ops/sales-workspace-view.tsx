@@ -6,7 +6,7 @@
  * The unified lead sheet handles all lead-level actions.
  */
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, Loader2, MoreHorizontal, RefreshCcw, UserCheck } from "lucide-react";
+import { ArrowLeftRight, Loader2, MessageCircle, MoreHorizontal, RefreshCcw, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { useUiStore } from "@/stores/ui-store";
@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { getWhatsAppChatUrl } from "@/lib/whatsapp";
 import type { AgentDTO, LeadDTO } from "@/lib/ops-types";
 
 const STATUS_TONE: Record<string, string> = {
@@ -378,7 +379,23 @@ export function SalesWorkspaceView() {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell><span className="tnum text-[13px] text-muted-foreground" dir="ltr">{l.normalizedPhone}</span></TableCell>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-2">
+                          <span className="tnum text-[13px] text-muted-foreground" dir="ltr">{l.normalizedPhone}</span>
+                          {getWhatsAppChatUrl(l.normalizedPhone) && (
+                            <a
+                              href={getWhatsAppChatUrl(l.normalizedPhone)!}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="التواصل واتساب"
+                              aria-label={`فتح واتساب للعميل ${leadLabel(l)}`}
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-emerald-500 transition-colors hover:bg-emerald-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            >
+                              <MessageCircle className="size-4" aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>{l.prefix ? <Badge variant="outline" className="tnum">{l.prefix}</Badge> : "—"}</TableCell>
                       <TableCell>
                         <span className={cn("inline-block rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_TONE[l.status] ?? "bg-muted")}>

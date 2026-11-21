@@ -32,6 +32,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { getWhatsAppChatUrl } from "@/lib/whatsapp";
 import type { LeadDTO, ListingDTO, TimelineEventDTO } from "@/lib/ops-types";
 
 interface LeadDetail {
@@ -85,8 +86,6 @@ export function LeadSheet() {
   const [callbackOpen, setCallbackOpen] = useState(false);
   const [callbackAt, setCallbackAt] = useState("");
   const [callbackReason, setCallbackReason] = useState("");
-  const [waOpen, setWaOpen] = useState(false);
-  const [waBody, setWaBody] = useState("");
   const [noteBody, setNoteBody] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkPhone, setLinkPhone] = useState("");
@@ -231,8 +230,18 @@ export function LeadSheet() {
               <Button size="sm" variant="outline" className="h-8" onClick={() => setCallbackOpen(true)} disabled={busy}>
                 <CalendarClock className="size-3.5" aria-hidden="true" /> {t("sales.scheduleCallback")}
               </Button>
-              <Button size="sm" variant="outline" className="h-8" onClick={() => setWaOpen(true)} disabled={busy}>
-                <MessageCircle className="size-3.5" aria-hidden="true" /> {t("sales.sendWhatsapp")}
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8"
+                disabled={busy || !getWhatsAppChatUrl(lead.normalizedPhone)}
+                title={getWhatsAppChatUrl(lead.normalizedPhone) ? "فتح محادثة العميل على واتساب" : "رقم العميل غير مناسب لواتساب"}
+                onClick={() => {
+                  const url = getWhatsAppChatUrl(lead.normalizedPhone);
+                  if (url) window.open(url, "_blank", "noopener,noreferrer");
+                }}
+              >
+                <MessageCircle className="size-3.5 text-emerald-500" aria-hidden="true" /> التواصل واتساب
               </Button>
               <Button size="sm" variant="outline" className="h-8" onClick={openLinkDialog} disabled={busy}>
                 <Link2 className="size-3.5" aria-hidden="true" /> {t("sales.linkOwner")}
@@ -399,39 +408,6 @@ export function LeadSheet() {
                 }}
               >
                 {t("ops.confirm")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* ---- WhatsApp follow-up ---- */}
-        <Dialog open={waOpen} onOpenChange={setWaOpen}>
-          <DialogContent className="sm:max-w-[440px]">
-            <DialogHeader>
-              <DialogTitle>{t("sales.sendWhatsapp")}</DialogTitle>
-              <DialogDescription>{t("wa.desc")}</DialogDescription>
-            </DialogHeader>
-            <Textarea
-              value={waBody}
-              onChange={(e) => setWaBody(e.target.value)}
-              placeholder={t("sales.whatsappBody")}
-              className="min-h-[100px]"
-            />
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setWaOpen(false)}>{t("ops.cancel")}</Button>
-              <Button
-                disabled={!waBody.trim() || busy}
-                onClick={() => {
-                  const body = waBody;
-                  const digits = lead!.normalizedPhone.replace(/\D/g, "");
-                  const waNumber = digits.startsWith("0") ? `20${digits.slice(1)}` : digits;
-                  window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(body)}`, "_blank", "noopener,noreferrer");
-                  setWaBody("");
-                  setWaOpen(false);
-                  act(() => opsPost(`leads/${lead!.id}/whatsapp-followup`, { body }), "wa.sentToast");
-                }}
-              >
-                {t("wa.send")}
               </Button>
             </DialogFooter>
           </DialogContent>
